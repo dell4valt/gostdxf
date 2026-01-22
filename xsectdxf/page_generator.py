@@ -367,3 +367,6 @@ class Page:
 
     def get_page_length(self):
         return self.page_format.width * self.multiplier
+
+    def get_page_height(self):
+        return self.page_format.height
