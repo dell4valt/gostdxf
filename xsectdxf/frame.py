@@ -19,7 +19,18 @@ class Frame:
     FRAME_LAYER_NAME = "О-РАМКА"
     TEXT_LAYER_NAME = "О-РАМКА-ТЕКСТ"
 
-    def __init__(self, margin_top: int = 5, margin_bottom: int = 5, margin_left: int = 20, margin_right: int = 5):
+    MARGIN_FRAME = True
+    TEXT = True
+
+    def __init__(
+        self,
+        page: Page = None,
+        margin_top: int = 5,
+        margin_bottom: int = 5,
+        margin_left: int = 20,
+        margin_right: int = 5,
+    ):
+        self.page = page
         self.margin_top = margin_top
         self.margin_bottom = margin_bottom
         self.margin_left = margin_left
@@ -27,6 +38,16 @@ class Frame:
         self.cells = []
 
     def insert_into_page(self, page: Page):
+        # Основная рамка
+        if self.MARGIN_FRAME:
+            frame_length = page.get_page_length() - self.margin_left - self.margin_right
+            frame_height = page.get_page_height() - self.margin_top - self.margin_bottom
+
+            self.add_cell(
+                Cell(0, 0, frame_length, frame_height, "", cell_anchor=Anchor.LEFT_TOP, page_anchor=Anchor.LEFT_TOP)
+            )
+
+        # Ячейки рамки
         for cell in self.cells:
             x = page.x
             y = page.y
@@ -80,6 +101,11 @@ class Frame:
     def add_cells(self, cells):
         """Добавить список из нескольких ячеек"""
         self.cells.extend(cells)
+
+    def get_frame_center(self, page: Page):
+        x = page.x + ((self.margin_left + (page.get_page_length() - self.margin_right)) / 2)
+        y = page.y - ((self.margin_bottom + (page.get_page_height() - self.margin_top)) / 2)
+        return x, y
 
     def _add_table_cells(
         self,
@@ -183,6 +209,9 @@ class Cell:
                 self.y + self.height / 2,
             )
 
+    def __str__(self):
+        return f"Cell(x={self.x}, y={self.y}, width={self.width}, height={self.height}, text={self.text})"
+
     def set_text(self, text):
         self.text = text
 
@@ -190,9 +219,24 @@ class Cell:
 class GOSTType3Frame(Frame):
     """Специализированный класс для ГОСТ типа 3"""
 
-    def __init__(self):
-        super().__init__()
+    # Стандартные отступы для ГОСТ типа 3
+    GOST_MARGIN_TOP = 5
+    GOST_MARGIN_BOTTOM = 5
+    GOST_MARGIN_LEFT = 20
+    GOST_MARGIN_RIGHT = 5
+
+    def __init__(self, page: Page = None):
+        super().__init__(
+            page=page,
+            margin_top=self.GOST_MARGIN_TOP,
+            margin_bottom=self.GOST_MARGIN_BOTTOM,
+            margin_left=self.GOST_MARGIN_LEFT,
+            margin_right=self.GOST_MARGIN_RIGHT,
+        )
+
         self._build_frame()
+        if page:
+            self.insert_into_page(page)
 
     def _build_frame(self):
         """Построение структуры рамки ГОСТ типа 3"""
@@ -315,7 +359,3 @@ class GOSTType3Frame(Frame):
             page_anchor=Anchor.LEFT_BOTTOM,
             direction="horizontal",
         )
-
-
-# Создание экземпляра рамки ГОСТ типа 3
-FRAME_GOST_TYPE3 = GOSTType3Frame()
