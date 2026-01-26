@@ -84,9 +84,11 @@ class Frame:
                 (cell.coords[1][0] + x, cell.coords[1][1] + y),
                 (cell.coords[1][0] + x, cell.coords[0][1] + y),
             ]
-            page.msp.add_lwpolyline(
-                coord, close=True, dxfattribs={"layer": self.FRAME_LAYER_NAME, "lineweight": cell.linewidth}
-            )
+
+            layer = self.FRAME_LAYER_NAME
+            if cell.layer != "":
+                layer = cell.layer
+            page.msp.add_lwpolyline(coord, close=True, dxfattribs={"layer": layer, "lineweight": cell.linewidth})
 
             if cell.text != "":
                 page.msp.add_text(cell.text).set_placement(
@@ -181,6 +183,7 @@ class Cell:
         cell_anchor=Anchor.LEFT_BOTTOM,
         page_anchor=Anchor.LEFT_BOTTOM,
         linewidth=BOLD_LINEWIDTH,
+        layer="",
     ):
         self.x = x
         self.y = y
@@ -193,6 +196,7 @@ class Cell:
         self.coords = self.get_coords()
         self.text = text
         self.linewidth = linewidth
+        self.layer = layer
 
     def get_coords(self):
         if self.cell_anchor == Anchor.LEFT_BOTTOM:
