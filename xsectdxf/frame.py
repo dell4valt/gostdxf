@@ -37,7 +37,18 @@ class Frame:
         self.margin_right = margin_right
         self.cells = []
 
+        self._build_frame()
+        if page:
+            self.insert_into_page(page)
+
     def insert_into_page(self, page: Page):
+        # Пересобираем рамку если при инициализации объекта не указана страница
+        # (для корректного вывода формата страницы)
+        if self.page is None:
+            self.cells = []
+            self.page = page
+            self._build_frame()
+
         # Основная рамка
         if self.MARGIN_FRAME:
             frame_length = page.get_page_length() - self.margin_left - self.margin_right
@@ -269,6 +280,28 @@ class GOSTType3Frame(Frame):
         ]
 
         self.add_cells(main_cells)
+
+        if self.page:
+            # Графа формат листа
+            multiplier_str = ""
+            page_height = self.page.page_format.height
+            page_width = self.page.page_format.width * self.page.multiplier
+            if self.page.multiplier > 1:
+                multiplier_str = f"×{self.page.multiplier}"
+
+            self.add_cell(
+                Cell(
+                    0,
+                    0,
+                    45,
+                    -5,
+                    f"Формат {self.page.page_format.name}{multiplier_str} ({page_height}×{page_width} мм)",
+                    cell_anchor=Anchor.RIGHT_BOTTOM,
+                    page_anchor=Anchor.RIGHT_BOTTOM,
+                    linewidth=0,
+                    layer="Defpoints",
+                )
+            )
 
         # Табличные графы (10-13)
         self._add_table_cells(-165, 0, 5, 6, 20, 5, "10", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
