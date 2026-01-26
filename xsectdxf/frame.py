@@ -120,6 +120,9 @@ class Frame:
         y = page.y - ((self.margin_bottom + (page.get_page_height() - self.margin_top)) / 2)
         return x, y
 
+    def _build_frame(self):
+        pass
+
     def _add_table_cells(
         self,
         x_start: float,
@@ -234,24 +237,20 @@ class Cell:
 class GOSTType3Frame(Frame):
     """Специализированный класс для ГОСТ типа 3"""
 
-    # Стандартные отступы для ГОСТ типа 3
-    GOST_MARGIN_TOP = 5
-    GOST_MARGIN_BOTTOM = 5
-    GOST_MARGIN_LEFT = 20
-    GOST_MARGIN_RIGHT = 5
+    # Стандартные отступы для рамок ГОСТ
+    MARGIN_TOP = 5
+    MARGIN_BOTTOM = 5
+    MARGIN_LEFT = 20
+    MARGIN_RIGHT = 5
 
     def __init__(self, page: Page = None):
         super().__init__(
             page=page,
-            margin_top=self.GOST_MARGIN_TOP,
-            margin_bottom=self.GOST_MARGIN_BOTTOM,
-            margin_left=self.GOST_MARGIN_LEFT,
-            margin_right=self.GOST_MARGIN_RIGHT,
+            margin_top=self.MARGIN_TOP,
+            margin_bottom=self.MARGIN_BOTTOM,
+            margin_left=self.MARGIN_LEFT,
+            margin_right=self.MARGIN_RIGHT,
         )
-
-        self._build_frame()
-        if page:
-            self.insert_into_page(page)
 
     def _build_frame(self):
         """Построение структуры рамки ГОСТ типа 3"""
