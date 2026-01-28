@@ -6,8 +6,6 @@ from ezdxf.enums import MTextParagraphAlignment
 from ezdxf.tools.text import MTextEditor, ParagraphProperties
 
 from xsectdxf.page_generator import Page
-from typing import Union, List
-import ezdxf
 
 BOLD_LINEWIDTH = 50
 THIN_LINEWIDTH = 30
@@ -103,9 +101,14 @@ class Frame:
             ]
 
             layer = self.FRAME_LAYER_NAME
+
+            # Изменяем слой, если указан
             if cell.layer != "":
                 layer = cell.layer
 
+            # Отрисовыем контуры ячейки и добавляем текст
+            if cell.border:
+                page.msp.add_lwpolyline(coord, close=True, dxfattribs={"layer": layer, "lineweight": cell.linewidth})
             if cell.text and cell.text_config:
                 self._add_mtext(page, cell)
 
@@ -386,6 +389,8 @@ class Frame:
 
 
 class Cell:
+    border = True
+
     def __init__(
         self,
         x,
@@ -671,6 +676,7 @@ class GOSTType3Frame(Frame):
                     linewidth=0,
                     layer="Defpoints",
                     text_config=annot_page_format,
+                    border=False,
                 )
             )
 
