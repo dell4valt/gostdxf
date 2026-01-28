@@ -1,4 +1,10 @@
-from numpy import full
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Union
+
+from ezdxf.enums import MTextEntityAlignment
+from ezdxf.enums import MTextParagraphAlignment
+from ezdxf.tools.text import MTextEditor, ParagraphProperties
+
 from xsectdxf.page_generator import Page
 from typing import Union, List
 import ezdxf
@@ -99,13 +105,206 @@ class Frame:
             layer = self.FRAME_LAYER_NAME
             if cell.layer != "":
                 layer = cell.layer
-            page.msp.add_lwpolyline(coord, close=True, dxfattribs={"layer": layer, "lineweight": cell.linewidth})
 
-            if cell.text != "":
-                page.msp.add_text(cell.text).set_placement(
-                    (xcenter, ycenter),
-                    align=ezdxf.enums.TextEntityAlignment.MIDDLE_CENTER,
-                )
+            if cell.text and cell.text_config:
+                self._add_mtext(page, cell)
+
+    def _get_left_top_corner_xy(self, page, cell):
+        if cell.page_anchor == Anchor.LEFT_BOTTOM:
+            x = page.x + self.margin_left
+            y = page.y - page.get_page_height() + self.margin_bottom
+        elif cell.page_anchor == Anchor.LEFT_TOP:
+            x = page.x + self.margin_left
+            y = page.y - self.margin_top
+
+        elif cell.page_anchor == Anchor.RIGHT_BOTTOM:
+            x = page.x + page.get_page_length() - self.margin_right
+            y = page.y - page.get_page_height() + self.margin_bottom
+
+        elif cell.page_anchor == Anchor.RIGHT_TOP:
+            x = page.x + page.get_page_length() - self.margin_right
+            y = page.y - self.margin_top
+
+        elif cell.page_anchor == Anchor.CENTER:
+            x = page.x + ((self.margin_left + (page.get_page_length() - self.margin_right)) / 2)
+            y = page.y - ((self.margin_bottom + (page.get_page_height() - self.margin_top)) / 2)
+
+        return (x, y)
+
+    def _add_mtext(self, page: Page, cell: Cell):
+        """Добавить MTEXT в ячейку с предсказуемым позиционированием"""
+        config = cell.text_config
+
+        # 1. Получаем прямоугольник ячейки в мировых координатах
+        cell_rect = self._get_cell_rect_in_page(page, cell)
+
+        # 2. Применяем отступы для создания текстовой области
+        text_rect = self._apply_margins_to_rect(cell_rect, config)
+
+        # 3. Для вертикального текста нужна отдельная логика расчета точки вставки
+        if config.vertical or config.rotation in (90, -90, 270):
+            # Вертикальный текст - рассчитываем точку вставки по особой логике
+            insert_point, text_width = self._calculate_vertical_text_position(text_rect, config.entity_align, config)
+        else:
+            # Горизонтальный текст
+            insert_point = self._calculate_insert_point(text_rect, config.entity_align)
+            text_width = text_rect["right"] - text_rect["left"]
+
+        # 4. Вычисляем доступную высоту для текста
+        available_height = text_rect["top"] - text_rect["bottom"]
+
+        # 5. Создаем MTEXT и настраиваем параграф
+        editor = MTextEditor(cell.text)
+        props = ParagraphProperties(align=config.text_align)
+        editor.paragraph(props)
+
+        mtext = page.msp.add_mtext(
+            editor,
+            dxfattribs={
+                "layer": config.layer,
+                "char_height": config.height,
+                "style": config.style,
+                "color": config.color,
+                **config.dxfattribs,
+            },
+        )
+
+        # 6. Устанавливаем ширину текстового поля
+        # Для вертикального текста ширина должна быть равна высоте доступной области
+        # Для горизонтального - ширине доступной области
+        if config.vertical or config.rotation in (90, -90, 270):
+            mtext.dxf.width = text_width
+        else:
+            mtext.dxf.width = text_width
+
+        # 7. Устанавливаем положение текста
+        mtext.set_location(
+            insert=(insert_point[0], insert_point[1], 0), rotation=config.rotation, attachment_point=config.entity_align
+        )
+
+    def _calculate_vertical_text_position(
+        self, rect: dict, entity_align: MTextEntityAlignment, config: TextConfig
+    ) -> tuple:
+        """Вычислить точку вставки для вертикального текста"""
+        left, right = rect["left"], rect["right"]
+        bottom, top = rect["bottom"], rect["top"]
+
+        # Для вертикального текста высота области становится "шириной" текста
+        text_width = top - bottom
+
+        # Определяем точку вставки в зависимости от выравнивания
+        # Для вертикального текста ось Y становится "горизонтальной" после поворота
+        if entity_align == MTextEntityAlignment.TOP_LEFT:
+            # После поворота 90° это будет левый верхний угол
+            return (left, top), text_width
+        elif entity_align == MTextEntityAlignment.MIDDLE_LEFT:
+            # После поворота 90° это будет левый край по центру
+            return (left, (bottom + top) / 2), text_width
+        elif entity_align == MTextEntityAlignment.BOTTOM_LEFT:
+            # После поворота 90° это будет левый нижний угол
+            return (left, bottom), text_width
+        elif entity_align == MTextEntityAlignment.TOP_CENTER:
+            # После поворота 90° это будет центр верхнего края
+            return ((left + right) / 2, top), text_width
+        elif entity_align == MTextEntityAlignment.MIDDLE_CENTER:
+            # После поворота 90° это будет центр ячейки
+            return ((left + right) / 2, (bottom + top) / 2), text_width
+        elif entity_align == MTextEntityAlignment.BOTTOM_CENTER:
+            # После поворота 90° это будет центр нижнего края
+            return ((left + right) / 2, bottom), text_width
+        elif entity_align == MTextEntityAlignment.TOP_RIGHT:
+            # После поворота 90° это будет правый верхний угол
+            return (right, top), text_width
+        elif entity_align == MTextEntityAlignment.MIDDLE_RIGHT:
+            # После поворота 90° это будет правый край по центру
+            return (right, (bottom + top) / 2), text_width
+        elif entity_align == MTextEntityAlignment.BOTTOM_RIGHT:
+            # После поворота 90° это будет правый нижний угол
+            return (right, bottom), text_width
+        else:
+            return ((left + right) / 2, (bottom + top) / 2), text_width
+
+    def _get_cell_rect_in_page(self, page: Page, cell: Cell) -> dict:
+        """Получить прямоугольник ячейки в мировых координатах"""
+        # Базовые координаты страницы
+        page_left = page.x
+        page_right = page.x + page.get_page_length()
+        page_bottom = page.y - page.get_page_height()
+        page_top = page.y
+
+        # Вычисляем базовую точку привязки для ячейки
+        if cell.page_anchor == Anchor.LEFT_BOTTOM:
+            base_x = page_left + self.margin_left
+            base_y = page_bottom + self.margin_bottom
+        elif cell.page_anchor == Anchor.LEFT_TOP:
+            base_x = page_left + self.margin_left
+            base_y = page_top - self.margin_top
+        elif cell.page_anchor == Anchor.RIGHT_BOTTOM:
+            base_x = page_right - self.margin_right
+            base_y = page_bottom + self.margin_bottom
+        elif cell.page_anchor == Anchor.RIGHT_TOP:
+            base_x = page_right - self.margin_right
+            base_y = page_top - self.margin_top
+        elif cell.page_anchor == Anchor.CENTER:
+            base_x = page_left + (page.get_page_length() / 2)
+            base_y = page_top - (page.get_page_height() / 2)
+
+        # Получаем локальные координаты ячейки
+        local_p1, local_p2 = cell.get_coords()
+
+        # Преобразуем в мировые координаты
+        world_p1 = (local_p1[0] + base_x, local_p1[1] + base_y)
+        world_p2 = (local_p2[0] + base_x, local_p2[1] + base_y)
+
+        # Определяем левый/правый и нижний/верхний углы
+        left = min(world_p1[0], world_p2[0])
+        right = max(world_p1[0], world_p2[0])
+        bottom = min(world_p1[1], world_p2[1])
+        top = max(world_p1[1], world_p2[1])
+
+        return {
+            "left": left,
+            "right": right,
+            "bottom": bottom,
+            "top": top,
+            "width": right - left,
+            "height": top - bottom,
+        }
+
+    def _apply_margins_to_rect(self, rect: dict, config: TextConfig) -> dict:
+        """Применить отступы к прямоугольнику"""
+        return {
+            "left": rect["left"] + config.horizontal_margin,
+            "right": rect["right"] - config.horizontal_margin,
+            "bottom": rect["bottom"] + config.vertical_margin,
+            "top": rect["top"] - config.vertical_margin,
+        }
+
+    def _calculate_insert_point(self, rect: dict, entity_align: MTextEntityAlignment) -> tuple:
+        """Вычислить точку вставки на основе выравнивания"""
+        left, right = rect["left"], rect["right"]
+        bottom, top = rect["bottom"], rect["top"]
+
+        if entity_align == MTextEntityAlignment.TOP_LEFT:
+            return (left, top)
+        elif entity_align == MTextEntityAlignment.MIDDLE_LEFT:
+            return (left, (bottom + top) / 2)
+        elif entity_align == MTextEntityAlignment.BOTTOM_LEFT:
+            return (left, bottom)
+        elif entity_align == MTextEntityAlignment.TOP_CENTER:
+            return ((left + right) / 2, top)
+        elif entity_align == MTextEntityAlignment.MIDDLE_CENTER:
+            return ((left + right) / 2, (bottom + top) / 2)
+        elif entity_align == MTextEntityAlignment.BOTTOM_CENTER:
+            return ((left + right) / 2, bottom)
+        elif entity_align == MTextEntityAlignment.TOP_RIGHT:
+            return (right, top)
+        elif entity_align == MTextEntityAlignment.MIDDLE_RIGHT:
+            return (right, (bottom + top) / 2)
+        elif entity_align == MTextEntityAlignment.BOTTOM_RIGHT:
+            return (right, bottom)
+        else:
+            return ((left + right) / 2, (bottom + top) / 2)  # fallback
 
     def add_cell(self, cell):
         """Добавить одну ячейку"""
@@ -198,6 +397,8 @@ class Cell:
         page_anchor=Anchor.LEFT_BOTTOM,
         linewidth=BOLD_LINEWIDTH,
         layer="",
+        text_config: Optional[TextConfig] = None,
+        **kwargs,
     ):
         self.x = x
         self.y = y
@@ -211,6 +412,10 @@ class Cell:
         self.text = text
         self.linewidth = linewidth
         self.layer = layer
+        self.text_config = text_config or TextConfig()
+
+        for key, value in kwargs.items():
+            setattr(self, key, value)
 
     def get_coords(self):
         if self.cell_anchor == Anchor.LEFT_BOTTOM:
@@ -232,6 +437,73 @@ class Cell:
 
     def set_text(self, text):
         self.text = text
+
+
+@dataclass
+class TextConfig:
+    """Конфигурация текста для ячейки"""
+
+    layer: str = "ТЕКСТ"
+    height: float = 2.5
+    style: str = "OpenSans"
+    color: int = 0  # black
+    entity_align: MTextEntityAlignment = MTextEntityAlignment.MIDDLE_CENTER
+    text_align: MTextParagraphAlignment = MTextParagraphAlignment.CENTER
+    horizontal_margin: float = 0.5
+    vertical_margin: float = 1
+    rotation: float = 0.0
+    line_spacing: float = 1.5
+    char_spacing: float = 1.0
+    wrap_text: bool = True
+    bold: bool = False
+    italic: bool = False
+    vertical: bool = False
+    underline: bool = False
+    # Дополнительные атрибуты для DXF
+    dxfattribs: Dict[str, Any] = field(default_factory=dict)
+
+    def __post__init__(self):
+        if self.rotation == 90 or self.rotation == -90:
+            self.vertical = True
+
+
+annot = TextConfig(layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER)
+annot_vc = TextConfig(
+    layer="ТЕКСТ-РАМКА",
+    entity_align=MTextEntityAlignment.MIDDLE_CENTER,  # Исправлено на CENTER
+    text_align=MTextParagraphAlignment.CENTER,
+    rotation=90,
+    vertical=True,
+    horizontal_margin=0.5,  # Увеличим отступы
+    vertical_margin=1,
+)
+annot_vl = TextConfig(
+    layer="ТЕКСТ-РАМКА",
+    entity_align=MTextEntityAlignment.MIDDLE_CENTER,  # Для выравнивания по "левому" краю
+    text_align=MTextParagraphAlignment.LEFT,
+    rotation=90,
+    vertical=True,
+    horizontal_margin=0.5,
+    vertical_margin=1,
+)
+annot_page_format = TextConfig(
+    layer="ТЕКСТ-ФОРМАТ-ЛИСТА",
+    height=2,
+    style="OpenSans",
+    text_align=MTextParagraphAlignment.LEFT,
+    horizontal_margin=0,
+    vertical_margin=0,
+)
+
+test_text_config = TextConfig(
+    layer="ТЕКСТ-ТЕСТ",
+    height=2.5,
+    style="OpenSans",
+    text_align=MTextParagraphAlignment.CENTER,
+    entity_align=MTextEntityAlignment.BOTTOM_RIGHT,
+    horizontal_margin=0,
+    vertical_margin=0,
+)
 
 
 class GOSTType3Frame(Frame):
@@ -258,24 +530,123 @@ class GOSTType3Frame(Frame):
         # Основные графы (1-9)
         main_cells = [
             # Графа 1
-            Cell(0, 45, 120, 10, text="1", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                0,
+                45,
+                120,
+                10,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 2
-            Cell(0, 30, 120, 15, text="2", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                0,
+                30,
+                120,
+                15,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 3
-            Cell(-50, 15, 70, 15, text="3", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -50,
+                15,
+                70,
+                15,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 4
-            Cell(-50, 0, 70, 15, text="4", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -50,
+                0,
+                70,
+                15,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 6
-            Cell(-35, 15, 15, 10, text="6", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
-            Cell(-35, 25, 15, 5, text="Стадия", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -35,
+                15,
+                15,
+                10,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
+            Cell(
+                -35,
+                25,
+                15,
+                5,
+                text="Стадия",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 7
-            Cell(-20, 15, 15, 10, text="7", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
-            Cell(-20, 25, 15, 5, text="Лист", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -20,
+                15,
+                15,
+                10,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
+            Cell(
+                -20,
+                25,
+                15,
+                5,
+                text="Лист",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 8
-            Cell(0, 15, 20, 10, text="8", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
-            Cell(0, 25, 20, 5, text="Листов", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                0,
+                15,
+                20,
+                10,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
+            Cell(
+                0,
+                25,
+                20,
+                5,
+                text="Листов",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 9
-            Cell(0, 0, 50, 15, text="9", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                0,
+                0,
+                50,
+                15,
+                text="",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
         ]
 
         self.add_cells(main_cells)
@@ -299,54 +670,182 @@ class GOSTType3Frame(Frame):
                     page_anchor=Anchor.RIGHT_BOTTOM,
                     linewidth=0,
                     layer="Defpoints",
+                    text_config=annot_page_format,
                 )
             )
 
         # Табличные графы (10-13)
-        self._add_table_cells(-165, 0, 5, 6, 20, 5, "10", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-145, 0, 5, 6, 20, 5, "11", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-130, 0, 5, 6, 15, 5, "12", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-120, 0, 5, 6, 10, 5, "13", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-165, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-145, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-130, 0, 5, 6, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-120, 0, 5, 6, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
 
         # Графы изменений (14-19)
         change_cells = [
             # Графа 14
-            Cell(-175, 30, 10, 5, text="Изм.", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -175,
+                30,
+                10,
+                5,
+                text="Изм.",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 15
-            Cell(-165, 30, 10, 5, text="Кол.уч.", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -165,
+                30,
+                10,
+                5,
+                text="Кол.уч.",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 16
-            Cell(-155, 30, 10, 5, text="Лист", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -155,
+                30,
+                10,
+                5,
+                text="Лист",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 17
-            Cell(-145, 30, 10, 5, text="№ док.", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -145,
+                30,
+                10,
+                5,
+                text="№ док.",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 18
-            Cell(-130, 30, 15, 5, text="Подп.", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -130,
+                30,
+                15,
+                5,
+                text="Подп.",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
             # Графа 19
-            Cell(-120, 30, 10, 5, text="Дата.", cell_anchor=Anchor.RIGHT_BOTTOM, page_anchor=Anchor.RIGHT_BOTTOM),
+            Cell(
+                -120,
+                30,
+                10,
+                5,
+                text="Дата.",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                text_config=annot,
+            ),
         ]
 
         self.add_cells(change_cells)
 
         # Табличные графы (14-19)
-        self._add_table_cells(-175, 35, 5, 4, 10, 5, "14", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-165, 35, 5, 4, 10, 5, "15", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-155, 35, 5, 4, 10, 5, "16", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-145, 35, 5, 4, 10, 5, "17", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-130, 35, 5, 4, 15, 5, "18", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-120, 35, 5, 4, 10, 5, "19", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(
+            -175,
+            35,
+            5,
+            4,
+            10,
+            5,
+            "",
+            Anchor.RIGHT_BOTTOM,
+            Anchor.RIGHT_BOTTOM,
+        )
+        self._add_table_cells(-165, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-155, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-145, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-130, 35, 5, 4, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+        self._add_table_cells(-120, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
 
         # Графы(20-22)
         side_cells = [
             # Графа 20
-            Cell(-7 - 5, 0, 5, 25, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
-            Cell(-7, 0, 7, 25, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
+            Cell(
+                -7 - 5,
+                0,
+                5,
+                25,
+                text="Инв. № подл.",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
+            Cell(
+                -7,
+                0,
+                7,
+                25,
+                text="",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
             # Графа 21
-            Cell(-7 - 5, 25, 5, 35, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
-            Cell(-7, 25, 7, 35, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
+            Cell(
+                -7 - 5,
+                25,
+                5,
+                35,
+                text="Подп. и дата",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
+            Cell(
+                -7,
+                25,
+                7,
+                35,
+                text="",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
             # Графа 22
-            Cell(-7 - 5, 60, 5, 25, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
-            Cell(-7, 60, 7, 25, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
+            Cell(
+                -7 - 5,
+                60,
+                5,
+                25,
+                text="Взам. инв. №",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
+            Cell(
+                -7,
+                60,
+                7,
+                25,
+                text="",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vc,
+            ),
             # Согласовано
-            Cell(-15, 85, 5, 65, text="", cell_anchor=Anchor.LEFT_BOTTOM, page_anchor=Anchor.LEFT_BOTTOM),
+            Cell(
+                -15,
+                85,
+                5,
+                65,
+                text="Согласовано",
+                cell_anchor=Anchor.LEFT_BOTTOM,
+                page_anchor=Anchor.LEFT_BOTTOM,
+                text_config=annot_vl,
+            ),
         ]
 
         self.add_cells(side_cells)
