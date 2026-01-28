@@ -17,9 +17,6 @@ class Page:
         self.msp = msp
         self.x = x
         self.y = y
-        self.layer = "page_frame"
-        self.gost_layer = "frame_main"
-        self.gost_layer_thin = "frame_thin"
         self.multiplier = multiplier
 
     def draw_page_frame(self, layer="О-РАЗГРАФКА-ЛИСТОВ"):
