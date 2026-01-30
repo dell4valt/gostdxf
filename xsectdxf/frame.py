@@ -53,15 +53,6 @@ class Frame:
             self.page = page
             self._build_frame()
 
-        # Основная рамка
-        if self.MARGIN_FRAME:
-            frame_length = page.get_page_length() - self.margin_left - self.margin_right
-            frame_height = page.get_page_height() - self.margin_top - self.margin_bottom
-
-            self.add_cell(
-                Cell(0, 0, frame_length, frame_height, "", cell_anchor=Anchor.LEFT_TOP, page_anchor=Anchor.LEFT_TOP)
-            )
-
         # Ячейки рамки
         for cell in self.cells:
             x = page.x
@@ -532,371 +523,410 @@ class GOSTType3Frame(Frame):
     def _build_frame(self):
         """Построение структуры рамки ГОСТ типа 3"""
 
-        # Основные графы (1-9)
-        main_cells = [
-            # Графа 1
-            Cell(
-                0,
-                45,
-                120,
-                10,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 2
-            Cell(
-                0,
-                30,
-                120,
-                15,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 3
-            Cell(
-                -50,
-                15,
-                70,
-                15,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 4
-            Cell(
-                -50,
-                0,
-                70,
-                15,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 6
-            Cell(
-                -35,
-                15,
-                15,
-                10,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            Cell(
-                -35,
-                25,
-                15,
-                5,
-                text="Стадия",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 7
-            Cell(
-                -20,
-                15,
-                15,
-                10,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            Cell(
-                -20,
-                25,
-                15,
-                5,
-                text="Лист",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 8
-            Cell(
-                0,
-                15,
-                20,
-                10,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            Cell(
-                0,
-                25,
-                20,
-                5,
-                text="Листов",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 9
-            Cell(
-                0,
-                0,
-                50,
-                15,
-                text="",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-        ]
+        # Вставляем блоки рамки
+        page_margin_block(self)
+        page_num_block(self)
+        type3_main_block(self)
+        side_cells_block(self)
+        page_format_block(self)
 
-        self.add_cells(main_cells)
 
-        if self.page:
-            # Графа формат листа
-            multiplier_str = ""
-            page_height = self.page.page_format.height
-            page_width = self.page.page_format.width * self.page.multiplier
-            if self.page.multiplier > 1:
-                multiplier_str = f"×{self.page.multiplier}"
-
-            self.add_cell(
-                Cell(
-                    0,
-                    0,
-                    45,
-                    -5,
-                    f"Формат {self.page.page_format.name}{multiplier_str} ({page_height}×{page_width} мм)",
-                    cell_anchor=Anchor.RIGHT_BOTTOM,
-                    page_anchor=Anchor.RIGHT_BOTTOM,
-                    linewidth=0,
-                    layer="Defpoints",
-                    text_config=annot_page_format,
-                    border=False,
-                )
+def page_num_block(frame: Frame):
+    if frame.page and frame.page.num:
+        frame.add_cell(
+            Cell(
+                0,
+                0,
+                width=10,
+                height=7,
+                text=str(frame.page.num),
+                cell_anchor=Anchor.RIGHT_TOP,
+                page_anchor=Anchor.RIGHT_TOP,
             )
+        )
 
-        # Табличные графы (10-13)
-        self._add_table_cells(-165, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-145, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-130, 0, 5, 6, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-120, 0, 5, 6, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
 
-        # Графы изменений (14-19)
-        change_cells = [
-            # Графа 14
-            Cell(
-                -175,
-                30,
-                10,
-                5,
-                text="Изм.",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 15
-            Cell(
-                -165,
-                30,
-                10,
-                5,
-                text="Кол.уч.",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 16
-            Cell(
-                -155,
-                30,
-                10,
-                5,
-                text="Лист",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 17
-            Cell(
-                -145,
-                30,
-                10,
-                5,
-                text="№ док.",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 18
-            Cell(
-                -130,
-                30,
-                15,
-                5,
-                text="Подп.",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-            # Графа 19
-            Cell(
-                -120,
-                30,
-                10,
-                5,
-                text="Дата.",
-                cell_anchor=Anchor.RIGHT_BOTTOM,
-                page_anchor=Anchor.RIGHT_BOTTOM,
-                text_config=annot,
-            ),
-        ]
+def page_margin_block(frame: Frame):
+    # Основная рамка
+    if frame.MARGIN_FRAME and frame.page:
+        frame_length = frame.page.get_page_length() - frame.margin_left - frame.margin_right
+        frame_height = frame.page.get_page_height() - frame.margin_top - frame.margin_bottom
 
-        self.add_cells(change_cells)
+        frame.add_cell(
+            Cell(0, 0, frame_length, frame_height, "", cell_anchor=Anchor.LEFT_TOP, page_anchor=Anchor.LEFT_TOP)
+        )
 
-        # Табличные графы (14-19)
-        self._add_table_cells(
-            -175,
-            35,
+
+def type3_main_block(frame: Frame):
+    # Основные графы (1-9)
+    main_cells = [
+        # Графа 1
+        Cell(
+            0,
+            45,
+            120,
+            10,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 2
+        Cell(
+            0,
+            30,
+            120,
+            15,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 3
+        Cell(
+            -50,
+            15,
+            70,
+            15,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 4
+        Cell(
+            -50,
+            0,
+            70,
+            15,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 6
+        Cell(
+            -35,
+            15,
+            15,
+            10,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        Cell(
+            -35,
+            25,
+            15,
             5,
-            4,
+            text="Стадия",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 7
+        Cell(
+            -20,
+            15,
+            15,
+            10,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        Cell(
+            -20,
+            25,
+            15,
+            5,
+            text="Лист",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 8
+        Cell(
+            0,
+            15,
+            20,
+            10,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        Cell(
+            0,
+            25,
+            20,
+            5,
+            text="Листов",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 9
+        Cell(
+            0,
+            0,
+            50,
+            15,
+            text="",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+    ]
+
+    frame.add_cells(main_cells)
+
+    # Табличные графы (10-13)
+    frame._add_table_cells(-165, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-145, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-130, 0, 5, 6, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-120, 0, 5, 6, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+
+    # Графы изменений (14-19)
+    change_cells = [
+        # Графа 14
+        Cell(
+            -175,
+            30,
             10,
             5,
-            "",
-            Anchor.RIGHT_BOTTOM,
-            Anchor.RIGHT_BOTTOM,
-        )
-        self._add_table_cells(-165, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-155, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-145, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-130, 35, 5, 4, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-        self._add_table_cells(-120, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+            text="Изм.",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 15
+        Cell(
+            -165,
+            30,
+            10,
+            5,
+            text="Кол.уч.",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 16
+        Cell(
+            -155,
+            30,
+            10,
+            5,
+            text="Лист",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 17
+        Cell(
+            -145,
+            30,
+            10,
+            5,
+            text="№ док.",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 18
+        Cell(
+            -130,
+            30,
+            15,
+            5,
+            text="Подп.",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+        # Графа 19
+        Cell(
+            -120,
+            30,
+            10,
+            5,
+            text="Дата.",
+            cell_anchor=Anchor.RIGHT_BOTTOM,
+            page_anchor=Anchor.RIGHT_BOTTOM,
+            text_config=annot,
+        ),
+    ]
 
-        # Графы(20-22)
-        side_cells = [
-            # Графа 20
-            Cell(
-                -7 - 5,
-                0,
-                5,
-                25,
-                text="Инв. № подл.",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            Cell(
-                -7,
-                0,
-                7,
-                25,
-                text="",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            # Графа 21
-            Cell(
-                -7 - 5,
-                25,
-                5,
-                35,
-                text="Подп. и дата",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            Cell(
-                -7,
-                25,
-                7,
-                35,
-                text="",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            # Графа 22
-            Cell(
-                -7 - 5,
-                60,
-                5,
-                25,
-                text="Взам. инв. №",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            Cell(
-                -7,
-                60,
-                7,
-                25,
-                text="",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vc,
-            ),
-            # Согласовано
-            Cell(
-                -15,
-                85,
-                5,
-                65,
-                text="Согласовано",
-                cell_anchor=Anchor.LEFT_BOTTOM,
-                page_anchor=Anchor.LEFT_BOTTOM,
-                text_config=annot_vl,
-            ),
-        ]
+    frame.add_cells(change_cells)
 
-        self.add_cells(side_cells)
+    # Табличные графы (14-19)
+    frame._add_table_cells(
+        -175,
+        35,
+        5,
+        4,
+        10,
+        5,
+        "",
+        Anchor.RIGHT_BOTTOM,
+        Anchor.RIGHT_BOTTOM,
+    )
+    frame._add_table_cells(-165, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-155, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-145, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-130, 35, 5, 4, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    frame._add_table_cells(-120, 35, 5, 4, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
 
-        self._add_table_cells(
-            -10,
+
+def side_cells_block(frame: Frame):
+    # Графы(20-22)
+    side_cells = [
+        # Графа 20
+        Cell(
+            -7 - 5,
+            0,
+            5,
+            25,
+            text="Инв. № подл.",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        Cell(
+            -7,
+            0,
+            7,
+            25,
+            text="",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        # Графа 21
+        Cell(
+            -7 - 5,
+            25,
+            5,
+            35,
+            text="Подп. и дата",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        Cell(
+            -7,
+            25,
+            7,
+            35,
+            text="",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        # Графа 22
+        Cell(
+            -7 - 5,
+            60,
+            5,
+            25,
+            text="Взам. инв. №",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        Cell(
+            -7,
+            60,
+            7,
+            25,
+            text="",
+            cell_anchor=Anchor.LEFT_BOTTOM,
+            page_anchor=Anchor.LEFT_BOTTOM,
+            text_config=annot_vc,
+        ),
+        # Согласовано
+        Cell(
+            -15,
             85,
             5,
-            2,
-            5,
-            20,
+            65,
+            text="Согласовано",
             cell_anchor=Anchor.LEFT_BOTTOM,
             page_anchor=Anchor.LEFT_BOTTOM,
-            direction="horizontal",
-        )
-        self._add_table_cells(
-            -10,
-            105,
-            5,
-            2,
-            5,
-            20,
-            cell_anchor=Anchor.LEFT_BOTTOM,
-            page_anchor=Anchor.LEFT_BOTTOM,
-            direction="horizontal",
-        )
-        self._add_table_cells(
-            -10,
-            125,
-            5,
-            2,
-            5,
-            15,
-            cell_anchor=Anchor.LEFT_BOTTOM,
-            page_anchor=Anchor.LEFT_BOTTOM,
-            direction="horizontal",
-        )
-        self._add_table_cells(
-            -10,
-            140,
-            5,
-            2,
-            5,
-            10,
-            cell_anchor=Anchor.LEFT_BOTTOM,
-            page_anchor=Anchor.LEFT_BOTTOM,
-            direction="horizontal",
+            text_config=annot_vl,
+        ),
+    ]
+
+    frame.add_cells(side_cells)
+
+    frame._add_table_cells(
+        -10,
+        85,
+        5,
+        2,
+        5,
+        20,
+        cell_anchor=Anchor.LEFT_BOTTOM,
+        page_anchor=Anchor.LEFT_BOTTOM,
+        direction="horizontal",
+    )
+    frame._add_table_cells(
+        -10,
+        105,
+        5,
+        2,
+        5,
+        20,
+        cell_anchor=Anchor.LEFT_BOTTOM,
+        page_anchor=Anchor.LEFT_BOTTOM,
+        direction="horizontal",
+    )
+    frame._add_table_cells(
+        -10,
+        125,
+        5,
+        2,
+        5,
+        15,
+        cell_anchor=Anchor.LEFT_BOTTOM,
+        page_anchor=Anchor.LEFT_BOTTOM,
+        direction="horizontal",
+    )
+    frame._add_table_cells(
+        -10,
+        140,
+        5,
+        2,
+        5,
+        10,
+        cell_anchor=Anchor.LEFT_BOTTOM,
+        page_anchor=Anchor.LEFT_BOTTOM,
+        direction="horizontal",
+    )
+
+
+def page_format_block(frame: Frame):
+    if frame.page:
+        # Графа формат листа
+        multiplier_str = ""
+        page_height = frame.page.page_format.height
+        page_width = frame.page.page_format.width * frame.page.multiplier
+        if frame.page.multiplier > 1:
+            multiplier_str = f"×{frame.page.multiplier}"
+
+        frame.add_cell(
+            Cell(
+                0,
+                0,
+                45,
+                -5,
+                f"Формат {frame.page.page_format.name}{multiplier_str} ({page_height}×{page_width} мм)",
+                cell_anchor=Anchor.RIGHT_BOTTOM,
+                page_anchor=Anchor.RIGHT_BOTTOM,
+                linewidth=0,
+                layer="Defpoints",
+                text_config=annot_page_format,
+                border=False,
+            )
         )
