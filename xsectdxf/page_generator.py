@@ -34,6 +34,16 @@ class Page:
 
             self.msp.add_lwpolyline(page_vertices, close=True, dxfattribs={"layer": layer})
 
+    def draw_page_cut_line(self, layer="О-ЛИНИЯ-РЕЗА"):
+        x1 = self.x
+        y1 = self.y
+        multiplier = self.multiplier
+
+        x2 = self.x + self.page_format.width * multiplier
+        y2 = self.y - self.page_format.height
+
+        self.msp.add_lwpolyline([(x1, y1), (x1, y2), (x2, y2), (x2, y1)], close=True, dxfattribs={"layer": layer})
+
     def get_page_length(self):
         return self.page_format.width * self.multiplier
 

@@ -6,6 +6,7 @@ LAYERS = {
     "П-ВЕРТ-ЛИН": {"color": 0, "linetype": "CONTINUOUS", "lineweight": 15},
     "П-ПОДВАЛ-РАМКА": {"color": 0, "linetype": "CONTINUOUS", "lineweight": 50},
     "О-РАЗГРАФКА-ЛИСТОВ": {"color": 253, "linetype": "DOT", "lineweight": 20, "plot": 0},
+    "О-ЛИНИЯ-РЕЗА": {"color": 251, "linetype": "DOT", "lineweight": 20},
     "О-РАМКА": {"color": 0, "linetype": "CONTINUOUS", "lineweight": 50},
 }
 
