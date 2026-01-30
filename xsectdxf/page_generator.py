@@ -20,9 +20,10 @@ class Page:
         self.multiplier = multiplier
 
     def draw_page_frame(self, layer="О-РАЗГРАФКА-ЛИСТОВ"):
+        multiplier = self.multiplier
+
         x = self.x
         y = self.y
-        multiplier = self.multiplier
 
         for i in range(1, multiplier + 1):
             page_vertices = [
@@ -31,6 +32,8 @@ class Page:
                 (self.x + self.page_format.width * i, y - self.page_format.height),
                 (self.x + self.page_format.width * i, y),
             ]
+
+            x = self.x + self.page_format.width * i
 
             self.msp.add_lwpolyline(page_vertices, close=True, dxfattribs={"layer": layer})
 
