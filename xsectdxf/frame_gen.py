@@ -6,7 +6,7 @@ from ezdxf.tools.text import MTextEditor, ParagraphProperties
 from xsectdxf.page_gen import Page
 from xsectdxf.text import TextConfig, annot, annot_page_format, annot_vc, annot_vl
 
-BOLD_LINEWIDTH = 50
+BOLD_LINEWIDTH = 70
 THIN_LINEWIDTH = 30
 
 
