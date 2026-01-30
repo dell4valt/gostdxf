@@ -28,10 +28,9 @@ class Page:
             page_vertices = [
                 (x, y),
                 (x, y - self.page_format.height),
-                (self.page_format.width * i, y - self.page_format.height),
-                (self.page_format.width * i, y),
+                (self.x + self.page_format.width * i, y - self.page_format.height),
+                (self.x + self.page_format.width * i, y),
             ]
-            x = self.page_format.width * i
 
             self.msp.add_lwpolyline(page_vertices, close=True, dxfattribs={"layer": layer})
 
