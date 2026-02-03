@@ -32,6 +32,26 @@ class TextConfig:
             self.vertical = True
 
 
+@dataclass
+class FrameText:
+    shifr: str = ""  # Графа 1 Обозначение документа
+    project_name: str = ""  # Графа 2 Наименование документа
+    document_type: str = ""  # Графа 3 Наименование вида работ
+    document_name: str = ""  # Графа 4 Наименование документа
+
+    stage: str = ""  # Графа 6 Обозначение вида документации
+    page: int = None  # Графа 7 порядковый номер листа
+    pages_total: int = None  # Графа 8 общее количество листов
+    organization: str = ""  # Графа 9 Наименование организации
+
+    page_continuous: int = None  # Сквозная нумерация листа
+
+    year: str = ""  # Год
+    city: str = ""  # Город
+
+    authors_table: dict = field(default_factory=dict)  # Словарь для записи в таблицу авторов
+
+
 annot = TextConfig(layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER)
 annot_vc = TextConfig(
     layer="ТЕКСТ-РАМКА",
