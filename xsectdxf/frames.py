@@ -1,6 +1,16 @@
 from xsectdxf.frame_gen import Anchor, Cell, Frame
 from xsectdxf.page_gen import Page
-from xsectdxf.text import annot, annot_page_format, annot_vc, annot_vl
+from xsectdxf.text import (
+    FrameText,
+    annot,
+    annot_page_format,
+    annot_vc,
+    annot_vl,
+    annot_shifr,
+    annot_authors_name,
+    annot_authors_job,
+    annot_authors_date,
+)
 
 
 class GOSTType3Frame(Frame):
@@ -14,13 +24,14 @@ class GOSTType3Frame(Frame):
     MARGIN_LEFT = 20
     MARGIN_RIGHT = 5
 
-    def __init__(self, page: Page = None):
+    def __init__(self, page: Page = None, text: FrameText = None):
         super().__init__(
             page=page,
             margin_top=self.MARGIN_TOP,
             margin_bottom=self.MARGIN_BOTTOM,
             margin_left=self.MARGIN_LEFT,
             margin_right=self.MARGIN_RIGHT,
+            text=text,
         )
 
     def _build_frame(self):
@@ -44,6 +55,16 @@ class GOSTType5Frame(Frame):
     MARGIN_LEFT = 20
     MARGIN_RIGHT = 5
 
+    def __init__(self, page: Page = None, text: FrameText = None):
+        super().__init__(
+            page=page,
+            margin_top=self.MARGIN_TOP,
+            margin_bottom=self.MARGIN_BOTTOM,
+            margin_left=self.MARGIN_LEFT,
+            margin_right=self.MARGIN_RIGHT,
+            text=text,
+        )
+
     def _build_frame(self):
         # Вставляем блоки рамки
         page_margin_block(self)
@@ -64,6 +85,16 @@ class GOSTType6Frame(Frame):
     MARGIN_LEFT = 20
     MARGIN_RIGHT = 5
 
+    def __init__(self, page: Page = None, text: FrameText = None):
+        super().__init__(
+            page=page,
+            margin_top=self.MARGIN_TOP,
+            margin_bottom=self.MARGIN_BOTTOM,
+            margin_left=self.MARGIN_LEFT,
+            margin_right=self.MARGIN_RIGHT,
+            text=text,
+        )
+
     def _build_frame(self):
         # Вставляем блоки рамки
         page_margin_block(self)
@@ -74,14 +105,14 @@ class GOSTType6Frame(Frame):
 
 
 def page_num_block(frame: Frame):
-    if frame.page and frame.page.num:
+    if frame.page and frame.t.page_continuous:
         frame.add_cell(
             Cell(
                 0,
                 0,
                 width=10,
                 height=7,
-                text=str(frame.page.num),
+                text=str(frame.t.page_continuous),
                 cell_anchor=Anchor.RIGHT_TOP,
                 page_anchor=Anchor.RIGHT_TOP,
             )
@@ -101,6 +132,14 @@ def page_margin_block(frame: Frame):
 
 def type3_main_block(frame: Frame):
     # Основные графы (1-9)
+    city_year_text = ""
+    if frame.t.city and frame.t.year:
+        city_year_text = f"\\P{frame.t.city}, {frame.t.year}"
+    elif frame.t.year:
+        city_year_text = f"\\P{frame.t.year}"
+    elif frame.t.city:
+        city_year_text = f"\\P{frame.t.city}"
+
     main_cells = [
         # Графа 1
         Cell(
@@ -108,10 +147,10 @@ def type3_main_block(frame: Frame):
             45,
             120,
             10,
-            text="",
+            text=frame.t.shifr,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
-            text_config=annot,
+            text_config=annot_shifr,
         ),
         # Графа 2
         Cell(
@@ -119,7 +158,7 @@ def type3_main_block(frame: Frame):
             30,
             120,
             15,
-            text="",
+            text=frame.t.project_name,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -130,7 +169,7 @@ def type3_main_block(frame: Frame):
             15,
             70,
             15,
-            text="",
+            text=frame.t.document_type,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -141,7 +180,7 @@ def type3_main_block(frame: Frame):
             0,
             70,
             15,
-            text="",
+            text=frame.t.document_name,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -152,7 +191,7 @@ def type3_main_block(frame: Frame):
             15,
             15,
             10,
-            text="",
+            text=frame.t.stage,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -173,7 +212,7 @@ def type3_main_block(frame: Frame):
             15,
             15,
             10,
-            text="",
+            text=frame.t.page,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -194,7 +233,7 @@ def type3_main_block(frame: Frame):
             15,
             20,
             10,
-            text="",
+            text=frame.t.pages_total,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -215,7 +254,7 @@ def type3_main_block(frame: Frame):
             0,
             50,
             15,
-            text="",
+            text=frame.t.organization + city_year_text,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
@@ -224,11 +263,49 @@ def type3_main_block(frame: Frame):
 
     frame.add_cells(main_cells)
 
-    # Табличные графы (10-13)
-    frame._add_table_cells(-165, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-    frame._add_table_cells(-145, 0, 5, 6, 20, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-    frame._add_table_cells(-130, 0, 5, 6, 15, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
-    frame._add_table_cells(-120, 0, 5, 6, 10, 5, "", Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM)
+    # Табличные графы разработчкиков (10-13)
+    frame._add_table_cells(
+        -165,
+        0,
+        5,
+        6,
+        20,
+        5,
+        frame.t.authors_table,
+        Anchor.RIGHT_BOTTOM,
+        Anchor.RIGHT_BOTTOM,
+        text_dict_column=0,
+        text_config=annot_authors_job,
+    )
+    frame._add_table_cells(
+        -145,
+        0,
+        5,
+        6,
+        20,
+        5,
+        frame.t.authors_table,
+        Anchor.RIGHT_BOTTOM,
+        Anchor.RIGHT_BOTTOM,
+        text_dict_column=1,
+        text_config=annot_authors_name,
+    )
+    frame._add_table_cells(
+        -130, 0, 5, 6, 15, 5, frame.t.authors_table, Anchor.RIGHT_BOTTOM, Anchor.RIGHT_BOTTOM, text_dict_column=2
+    )
+    frame._add_table_cells(
+        -120,
+        0,
+        5,
+        6,
+        10,
+        5,
+        frame.t.authors_table,
+        Anchor.RIGHT_BOTTOM,
+        Anchor.RIGHT_BOTTOM,
+        text_dict_column=3,
+        text_config=annot_authors_date,
+    )
 
     # Графы изменений (14-19)
     change_cells = [

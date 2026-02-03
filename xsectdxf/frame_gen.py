@@ -1,10 +1,10 @@
-from typing import List, Optional, Union
+from typing import List, Optional, Union, Dict
 
 from ezdxf.enums import MTextEntityAlignment
 from ezdxf.tools.text import MTextEditor, ParagraphProperties
 
 from xsectdxf.page_gen import Page
-from xsectdxf.text import TextConfig, annot, annot_page_format, annot_vc, annot_vl
+from xsectdxf.text import TextConfig, FrameText
 
 BOLD_LINEWIDTH = 70
 THIN_LINEWIDTH = 30
@@ -24,6 +24,7 @@ class Frame:
 
     MARGIN_FRAME = True
     TEXT = True
+    t = FrameText()
 
     def __init__(
         self,
@@ -32,6 +33,7 @@ class Frame:
         margin_bottom: int = 5,
         margin_left: int = 20,
         margin_right: int = 5,
+        text: FrameText = FrameText(),
     ):
         self.page = page
         self.margin_top = margin_top
@@ -39,6 +41,9 @@ class Frame:
         self.margin_left = margin_left
         self.margin_right = margin_right
         self.cells = []
+
+        if text:
+            self.t = text
 
         self._build_frame()
         if page:
@@ -323,10 +328,12 @@ class Frame:
         count: int = 1,
         width: float = 20,
         height: float = 5,
-        text_template: Union[str, List[str]] = "",
+        text_template: Union[str, List[str], Dict(int, str)] = "",
         cell_anchor: str = Anchor.RIGHT_BOTTOM,
         page_anchor: str = Anchor.RIGHT_BOTTOM,
         direction: str = "vertical",
+        text_config: TextConfig = TextConfig(),
+        text_dict_column: int = 0,
     ):
         cells = []
 
@@ -340,16 +347,27 @@ class Frame:
             else:
                 raise ValueError(f"Direction must be 'vertical' or 'horizontal', recived: {direction}")
 
+            t = ""
+            if isinstance(text_template, str):
+                t = text_template
+            elif isinstance(text_template, list):
+                t = text_template[i]
+            elif isinstance(text_template, dict) and i + 1 in text_template.keys():
+                t = text_template[i + 1][text_dict_column]
+            else:
+                t = ""
+
             cells.append(
                 Cell(
                     x,
                     y,
                     width,
                     height,
-                    text=text_template,
+                    text=t,
                     cell_anchor=cell_anchor,
                     page_anchor=page_anchor,
                     linewidth=THIN_LINEWIDTH,
+                    text_config=text_config,
                 )
             )
 
@@ -369,7 +387,6 @@ class Frame:
                 y_start,
                 full_width,
                 full_height,
-                text="",
                 cell_anchor=cell_anchor,
                 page_anchor=page_anchor,
                 linewidth=BOLD_LINEWIDTH,

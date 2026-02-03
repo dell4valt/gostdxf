@@ -79,3 +79,23 @@ annot_page_format = TextConfig(
     horizontal_margin=0,
     vertical_margin=0,
 )
+
+annot_shifr = TextConfig(
+    layer="ТЕКСТ-РАМКА", height=3, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+)
+
+annot_authors_job = TextConfig(
+    layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+)
+
+annot_authors_name = TextConfig(
+    layer="ТЕКСТ-РАМКА",
+    height=2,
+    style="OpenSans",
+    text_align=MTextParagraphAlignment.CENTER,
+    entity_align=MTextEntityAlignment.MIDDLE_CENTER,
+)
+
+annot_authors_date = TextConfig(
+    layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+)

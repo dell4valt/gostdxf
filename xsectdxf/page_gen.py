@@ -11,7 +11,6 @@ class Page:
         x=0,
         y=0,
         multiplier=1,
-        num: int = None,
     ):
         self.page_format = page_format
         self.doc = doc
@@ -19,7 +18,6 @@ class Page:
         self.x = x
         self.y = y
         self.multiplier = multiplier
-        self.num = num
 
     def draw_page_frame(self, layer="О-РАЗГРАФКА-ЛИСТОВ"):
         multiplier = self.multiplier
