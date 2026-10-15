@@ -16,6 +16,24 @@ class PageFormat:
         return f"{self.name} ({self.orientation}): {self.width}x{self.height} mm"
 
 
+A10 = PageFormat("A10", 26, 37)
+A10_LANDSCAPE = PageFormat.landscape(A10)
+
+A9 = PageFormat("A9", 37, 52)
+A9_LANDSCAPE = PageFormat.landscape(A9)
+
+A8 = PageFormat("A8", 52, 74)
+A8_LANDSCAPE = PageFormat.landscape(A8)
+
+A7 = PageFormat("A7", 74, 105)
+A7_LANDSCAPE = PageFormat.landscape(A7)
+
+A6 = PageFormat("A6", 105, 148)
+A6_LANDSCAPE = PageFormat.landscape(A6)
+
+A5 = PageFormat("A5", 148, 210)
+A5_LANDSCAPE = PageFormat.landscape(A5)
+
 A4 = PageFormat("A4", 210, 297)
 A4_LANDSCAPE = PageFormat.landscape(A4)
 
