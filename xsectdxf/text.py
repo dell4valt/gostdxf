@@ -10,7 +10,8 @@ class TextConfig:
 
     layer: str = "ТЕКСТ"
     height: float = 2.5
-    style: str = "OpenSans"
+    style: str = "Annotation"
+    font: str = "ISOCPEUR"  # название шрифта по умолчанию (необходимо установить в систему)
     color: int = 0  # black
     entity_align: MTextEntityAlignment = MTextEntityAlignment.MIDDLE_CENTER
     text_align: MTextParagraphAlignment = MTextParagraphAlignment.CENTER
@@ -52,19 +53,21 @@ class FrameText:
     authors_table: dict = field(default_factory=dict)  # Словарь для записи в таблицу авторов
 
 
-annot = TextConfig(layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER)
+annot = TextConfig(layer="ТЕКСТ-РАМКА", height=2, style="Annotation", entity_align=MTextEntityAlignment.MIDDLE_CENTER)
 annot_vc = TextConfig(
     layer="ТЕКСТ-РАМКА",
-    entity_align=MTextEntityAlignment.MIDDLE_CENTER,  # Исправлено на CENTER
+    style="Annotation",
+    entity_align=MTextEntityAlignment.MIDDLE_CENTER,
     text_align=MTextParagraphAlignment.CENTER,
     rotation=90,
     vertical=True,
-    horizontal_margin=0.5,  # Увеличим отступы
+    horizontal_margin=0.5,
     vertical_margin=1,
 )
 annot_vl = TextConfig(
     layer="ТЕКСТ-РАМКА",
-    entity_align=MTextEntityAlignment.MIDDLE_CENTER,  # Для выравнивания по "левому" краю
+    style="Annotation",
+    entity_align=MTextEntityAlignment.MIDDLE_CENTER,
     text_align=MTextParagraphAlignment.LEFT,
     rotation=90,
     vertical=True,
@@ -74,28 +77,28 @@ annot_vl = TextConfig(
 annot_page_format = TextConfig(
     layer="ТЕКСТ-ФОРМАТ-ЛИСТА",
     height=2,
-    style="OpenSans",
+    style="Annotation page format",
     text_align=MTextParagraphAlignment.LEFT,
     horizontal_margin=0,
     vertical_margin=0,
 )
 
 annot_shifr = TextConfig(
-    layer="ТЕКСТ-РАМКА", height=3, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+    layer="ТЕКСТ-РАМКА", height=3, style="Annotation big", entity_align=MTextEntityAlignment.MIDDLE_CENTER
 )
 
 annot_authors_job = TextConfig(
-    layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+    layer="ТЕКСТ-РАМКА", height=2, style="Annotation small", entity_align=MTextEntityAlignment.MIDDLE_CENTER
 )
 
 annot_authors_name = TextConfig(
     layer="ТЕКСТ-РАМКА",
     height=2,
-    style="OpenSans",
+    style="Annotation small",
     text_align=MTextParagraphAlignment.CENTER,
     entity_align=MTextEntityAlignment.MIDDLE_CENTER,
 )
 
 annot_authors_date = TextConfig(
-    layer="ТЕКСТ-РАМКА", height=2, style="OpenSans", entity_align=MTextEntityAlignment.MIDDLE_CENTER
+    layer="ТЕКСТ-РАМКА", height=2, style="Annotation date", entity_align=MTextEntityAlignment.MIDDLE_CENTER
 )

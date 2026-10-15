@@ -1,5 +1,13 @@
-from xsectdxf.page_formats import PageFormat
+import inspect
+
 import ezdxf
+
+import xsectdxf.text as text_module
+from xsectdxf.page_formats import PageFormat
+from xsectdxf.text import TextConfig
+
+# Создаем список из всех конфигураций текстовых стилей
+text_configs = [obj for _, obj in inspect.getmembers(text_module) if isinstance(obj, text_module.TextConfig)]
 
 
 class Page:
@@ -18,6 +26,9 @@ class Page:
         self.x = x
         self.y = y
         self.multiplier = multiplier
+
+        for config in text_configs:
+            self._check_text_style(config)
 
     def draw_page_frame(self, layer="О-РАЗГРАФКА-ЛИСТОВ"):
         multiplier = self.multiplier
@@ -52,3 +63,21 @@ class Page:
 
     def get_page_height(self):
         return self.page_format.height
+
+    def _check_text_style(self, config: TextConfig) -> str:
+        # Проверка наличия стиля в файле
+        # и добавление нового при отсутствии
+        doc = self.doc
+
+        if config.style in doc.styles:
+            style = doc.styles.get(config.style)
+
+            style.dxf.font = config.font
+
+        else:
+            doc.styles.new(
+                config.style,
+                dxfattribs={"height": config.height, "font": config.font},
+            )
+
+        return config.style
