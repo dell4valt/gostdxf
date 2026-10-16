@@ -58,6 +58,33 @@ class Page:
 
         self.msp.add_lwpolyline([(x1, y1), (x1, y2), (x2, y2), (x2, y1)], close=True, dxfattribs={"layer": layer})
 
+    def get_top_left_point(self):
+        return (self.x, self.y)
+
+    def get_bottom_left_point(self):
+        return (self.x, self.y - self.get_page_height())
+
+    def get_bottom_right_point(self):
+        return (self.x + self.get_page_length(), self.y - self.get_page_height())
+
+    def get_top_right_point(self):
+        return (self.x + self.get_page_length(), self.y)
+
+    def get_center_point(self):
+        return (
+            self.x + self.get_page_length() / 2,
+            self.y - self.get_page_height() / 2,
+        )
+
+    def get_all_corners(self):
+        """Возвращает координаты всех углов области страницы."""
+        return [
+            self.get_top_left_point(),
+            self.get_bottom_left_point(),
+            self.get_bottom_right_point(),
+            self.get_top_right_point(),
+        ]
+
     def get_page_length(self):
         return self.page_format.width * self.multiplier
 

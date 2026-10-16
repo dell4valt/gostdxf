@@ -85,3 +85,26 @@ def test_draw_page_frame_with_zero_multiplier_does_not_call_add_lwpolyline():
 
     # Для multiplier=0 цикл не выполняется, вызовов не должно быть
     assert msp.add_lwpolyline.call_count == 0
+
+
+def test_page_points_and_corners():
+    doc, msp = make_mocks()
+    pf = PageFormat("A4", 100, 50)
+
+    # Тест с multiplier=1
+    page1 = Page(pf, doc=doc, msp=msp, x=10, y=20, multiplier=1)
+    assert page1.get_top_left_point() == (10, 20)
+    assert page1.get_bottom_left_point() == (10, -30)
+    assert page1.get_bottom_right_point() == (110, -30)
+    assert page1.get_top_right_point() == (110, 20)
+    assert page1.get_all_corners() == [(10, 20), (10, -30), (110, -30), (110, 20)]
+    assert page1.get_center_point() == (60, -5)
+
+    # Тест с multiplier=3
+    page3 = Page(pf, doc=doc, msp=msp, x=0, y=0, multiplier=3)
+    assert page3.get_top_left_point() == (0, 0)
+    assert page3.get_bottom_left_point() == (0, -50)
+    assert page3.get_bottom_right_point() == (300, -50)
+    assert page3.get_top_right_point() == (300, 0)
+    assert page3.get_all_corners() == [(0, 0), (0, -50), (300, -50), (300, 0)]
+    assert page3.get_center_point() == (150, -25)
