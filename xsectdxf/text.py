@@ -28,8 +28,8 @@ class TextConfig:
     # Дополнительные атрибуты для DXF
     dxfattribs: Dict[str, Any] = field(default_factory=dict)
 
-    def __post__init__(self):
-        if self.rotation == 90 or self.rotation == -90:
+    def __post_init__(self):
+        if self.rotation in (90, -90, 270, -270):
             self.vertical = True
 
 
@@ -77,7 +77,7 @@ annot_vl = TextConfig(
 annot_page_format = TextConfig(
     layer="ТЕКСТ-ФОРМАТ-ЛИСТА",
     height=2,
-    style="Annotation page format",
+    style="Annotation",
     text_align=MTextParagraphAlignment.LEFT,
     horizontal_margin=0,
     vertical_margin=0,
