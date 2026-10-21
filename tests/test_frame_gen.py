@@ -10,8 +10,8 @@ from ezdxf.enums import MTextEntityAlignment
 p = Path(__file__).parents[1].absolute()
 sys.path.append(str(p.absolute()))
 
-from xsectdxf.frame_gen import Frame, Cell, Anchor
-from xsectdxf.text import TextConfig
+from gostdxf.frame_gen import Frame, Cell, Anchor
+from gostdxf.text import TextConfig
 
 
 # Dummy objects (mock ezdxf Page + Modelspace)

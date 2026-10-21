@@ -1,6 +1,6 @@
-# xsectdxf
+# gostdxf
 
-Библиотека для создания рамок по ГОСТ в формате DXF разных форматов.
+Библиотека для создания рамок по ГОСТ в формате DXF.
 
 ## Возможности
 
@@ -14,11 +14,11 @@
 
 ```python
 import ezdxf
-from xsectdxf.frames import GOSTType3Frame
-from xsectdxf.layers import init_layers
-from xsectdxf.page_formats import A4
-from xsectdxf.page_gen import Page
-from xsectdxf.text import FrameText
+from gostdxf.frames import GOSTType3Frame
+from gostdxf.layers import init_layers
+from gostdxf.page_formats import A4
+from gostdxf.page_gen import Page
+from gostdxf.text import FrameText
 
 # Создаём dxf документ
 doc = ezdxf.new(setup=True, units=1)
@@ -34,7 +34,7 @@ ft = FrameText(
     page=1,
     pages_total=1,
     project_name="Тестовый проект",
-    document_type="Инженерно-гидрометеорологические\\P изыскания",
+    document_type="Инженерно-гидрометеорологические\\\\P изыскания",
     document_name="Поперчные профили",
     organization='ООО "Тестовая организация"',
     city="Москва",
@@ -55,7 +55,7 @@ doc.saveas("drawing.dxf")
 ## Структура проекта
 
 ```
-xsectdxf/
+gostdxf/
 ├── frame_gen.py      # Базовые классы Frame, Cell, Anchor
 ├── frames.py         # Шаблоны рамок по ГОСТ (Type3, Type5, Type6)
 ├── page_gen.py       # Класс Page для работы с листами

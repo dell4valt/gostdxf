@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, call
 p = Path(__file__).parents[1].absolute()
 sys.path.append(str(p.absolute()))
 
-from xsectdxf.page_formats import PageFormat
-from xsectdxf.page_gen import Page
+from gostdxf.page_formats import PageFormat
+from gostdxf.page_gen import Page
 
 
 def make_mocks():

@@ -1,6 +1,6 @@
-from xsectdxf.frame_gen import Anchor, Cell, Frame
-from xsectdxf.page_gen import Page
-from xsectdxf.text import (
+from gostdxf.frame_gen import Anchor, Cell, Frame
+from gostdxf.page_gen import Page
+from gostdxf.text import (
     FrameText,
     annot,
     annot_page_format,

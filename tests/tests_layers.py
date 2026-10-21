@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 p = Path(__file__).parents[1].absolute()
 sys.path.append(str(p.absolute()))
 
-from xsectdxf.layers import LAYERS, init_layers
+from gostdxf.layers import LAYERS, init_layers
 
 
 def test_init_layers_calls_doc_layers_add_for_each_layer():

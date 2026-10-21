@@ -1,12 +1,12 @@
 """
-Библиотека для создания рамок по ГОСТ в формате DXF разных форматов.
+Библиотека для создания рамок по ГОСТ в формате DXF.
 """
 
-from xsectdxf.frame_gen import Frame, Cell, Anchor
-from xsectdxf.frames import GOSTType3Frame, GOSTType5Frame, GOSTType6Frame
-from xsectdxf.page_gen import Page
-from xsectdxf.page_formats import PageFormat, A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10
-from xsectdxf.text import (
+from gostdxf.frame_gen import Frame, Cell, Anchor
+from gostdxf.frames import GOSTType3Frame, GOSTType5Frame, GOSTType6Frame
+from gostdxf.page_gen import Page
+from gostdxf.page_formats import PageFormat, A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10
+from gostdxf.text import (
     TextConfig,
     FrameText,
     annot,
@@ -18,7 +18,7 @@ from xsectdxf.text import (
     annot_authors_name,
     annot_authors_date,
 )
-from xsectdxf.layers import LAYERS, init_layers
+from gostdxf.layers import LAYERS, init_layers
 
 __version__ = "0.1.0"
 

@@ -3,8 +3,8 @@ from typing import List, Optional, Union, Dict
 from ezdxf.enums import MTextEntityAlignment
 from ezdxf.tools.text import MTextEditor, ParagraphProperties
 
-from xsectdxf.page_gen import Page
-from xsectdxf.text import TextConfig, FrameText
+from gostdxf.page_gen import Page
+from gostdxf.text import TextConfig, FrameText
 
 BOLD_LINEWIDTH = 70
 THIN_LINEWIDTH = 30
