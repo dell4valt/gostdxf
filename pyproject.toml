@@ -1,5 +1,5 @@
 [project]
-name = "xsectdxf"
+name = "gost-frame-dxf"
 version = "0.1.0"
 description = "Library that helps to create cross section in DXF format."
 readme = "README.md"

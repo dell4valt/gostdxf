@@ -2,9 +2,9 @@ import inspect
 
 import ezdxf
 
-import xsectdxf.text as text_module
-from xsectdxf.page_formats import PageFormat
-from xsectdxf.text import TextConfig
+import gostdxf.text as text_module
+from gostdxf.page_formats import PageFormat
+from gostdxf.text import TextConfig
 
 # Создаем список из всех конфигураций текстовых стилей
 text_configs = [obj for _, obj in inspect.getmembers(text_module) if isinstance(obj, text_module.TextConfig)]

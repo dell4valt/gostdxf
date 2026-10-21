@@ -6,7 +6,7 @@ p = Path(__file__).parents[1].absolute()
 sys.path.append(str(p.absolute()))
 
 
-from xsectdxf.text import FrameText
+from gostdxf.text import FrameText
 
 
 def test_frame_text_defaults():
