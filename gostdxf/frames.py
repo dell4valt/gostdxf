@@ -618,7 +618,7 @@ def type6_main_block(frame: Frame):
             0,
             10,
             8,
-            text=frame.t.page,,
+            text=frame.t.page,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,
