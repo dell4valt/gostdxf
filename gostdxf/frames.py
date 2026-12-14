@@ -607,10 +607,10 @@ def type6_main_block(frame: Frame):
             0,
             110,
             15,
-            text="",
+            text=frame.t.shifr,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
-            text_config=annot,
+            text_config=annot_shifr,
         ),
         # Графа 7
         Cell(
@@ -618,7 +618,7 @@ def type6_main_block(frame: Frame):
             0,
             10,
             8,
-            text="",
+            text=frame.t.page,,
             cell_anchor=Anchor.RIGHT_BOTTOM,
             page_anchor=Anchor.RIGHT_BOTTOM,
             text_config=annot,

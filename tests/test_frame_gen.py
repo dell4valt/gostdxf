@@ -289,3 +289,13 @@ def test_get_frame_center(page):
 
     assert isinstance(x, (int, float))
     assert isinstance(y, (int, float))
+
+
+def test_type6_document_code_and_sheet_number():
+    from gostdxf.frames import GOSTType6Frame
+    from gostdxf.text import FrameText
+
+    frame = GOSTType6Frame(text=FrameText(shifr="ГИ-12", page=7))
+    cells = {(cell.x, cell.y, cell.width, cell.height): cell.text for cell in frame.cells}
+    assert cells[-10, 0, 110, 15] == "ГИ-12"
+    assert cells[0, 0, 10, 8] == 7
